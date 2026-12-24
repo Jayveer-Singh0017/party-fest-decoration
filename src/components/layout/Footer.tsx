@@ -19,19 +19,18 @@ export const Footer: React.FC = () => {
       }}
     >
       <div className="container">
-        {/* Compact 4-Column Layout */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '32px',
-            paddingBottom: '32px',
-          }}
-        >
+    {/* Compact 4-Column Layout */}
+    <div
+      className="partyfest-footer-grid"
+      style={{
+        display: 'grid',
+        paddingBottom: '32px',
+      }}
+    >
           {/* Column 1 — Brand */}
           <div>
             <div style={{ marginBottom: '12px' }}>
-              <BrandLogo size="md" />
+              <BrandLogo size="sm" />
             </div>
 
             <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', lineHeight: 1.5, marginBottom: '16px', maxWidth: '280px' }}>
@@ -206,7 +205,34 @@ export const Footer: React.FC = () => {
             <Link to="/admin" style={{ color: 'var(--color-text-muted)', opacity: 0.7 }}>Owner Portal</Link>
           </div>
         </div>
+        
       </div>
+         <style>{`
+        .partyfest-footer-grid {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 24px;
+        }
+
+        .partyfest-footer-grid > div {
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+
+        @media (min-width: 768px) {
+          .partyfest-footer-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 28px;
+          }
+        }
+
+        @media (min-width: 1200px) {
+          .partyfest-footer-grid {
+            grid-template-columns: minmax(0, 1.45fr)
+              repeat(3, minmax(0, 1fr));
+            gap: 24px;
+          }
+        }
+      `}</style>
     </footer>
   );
 };
