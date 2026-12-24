@@ -221,7 +221,7 @@ export const Header: React.FC = () => {
       </div>
 
       {/* Main Navigation Header */}
-      <div className="container" style={{ padding: '12px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '20px' }}>
+      <div className="container partyfest-main-header" style={{ padding: '12px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '20px' }}>
         {/* Brand Wordmark & Logo */}
         <BrandLogo size="md" />
 
@@ -362,7 +362,7 @@ export const Header: React.FC = () => {
         </nav>
 
         {/* Search & Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        <div className="partyfest-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           {/* Site-wide Search Bar */}
           <div ref={searchRef} style={{ position: 'relative' }}>
             <form onSubmit={handleSearchSubmit} style={{ display: 'flex', alignItems: 'center' }}>
@@ -495,9 +495,11 @@ export const Header: React.FC = () => {
             title="Track Inquiry / Bookings"
             style={{
               position: 'relative',
-              width: '38px',
-              height: '38px',
-              borderRadius: '50%',
+              width: '60px',
+              height: '40px',
+              borderRadius: '8px',
+              flexDirection: 'column',
+              gap: '3px',
               backgroundColor: 'var(--color-bg-primary)',
               display: 'flex',
               alignItems: 'center',
@@ -505,7 +507,10 @@ export const Header: React.FC = () => {
               color: 'var(--color-text-main)',
             }}
           >
-            <Calendar size={18} />
+           <Calendar size={24} />
+            <span style={{ fontSize: '11px', fontWeight: 600 }}>
+                Booking
+            </span>
             {inquiries.length > 0 && (
               <span
                 style={{
@@ -536,9 +541,11 @@ export const Header: React.FC = () => {
             aria-label={`View Celebration Cart, ${cartItemCount} items`}
             style={{
               position: 'relative',
-              width: '38px',
-              height: '38px',
-              borderRadius: '50%',
+              width: '60px',
+              height: '40px',
+              borderRadius: '8px',
+              flexDirection: 'column',
+              gap: '3px',
               backgroundColor: 'var(--color-bg-primary)',
               display: 'flex',
               alignItems: 'center',
@@ -549,7 +556,10 @@ export const Header: React.FC = () => {
               transition: 'transform 0.2s',
             }}
           >
-            <ShoppingBag size={18} />
+           <ShoppingBag size={18} />
+            <span style={{ fontSize: '11px', fontWeight: 600 }}>
+              Cart
+            </span>
             {cartItemCount > 0 && (
               <span
                 style={{
@@ -733,7 +743,78 @@ export const Header: React.FC = () => {
         .search-result-item:hover {
           background-color: var(--color-emerald-50);
         }
-      `}</style>
+
+        @media (max-width: 991px) {
+  .partyfest-main-header {
+    flex-wrap: wrap;
+    gap: 10px !important;
+    padding: 10px 16px !important;
+  }
+
+  .partyfest-header-actions {
+    width: 100%;
+    min-width: 0;
+    gap: 8px !important;
+  }
+
+  .partyfest-header-actions > div:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .partyfest-header-actions > div:first-child form > div {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .partyfest-header-actions .search-input,
+  .partyfest-header-actions .search-input:focus {
+    width: 100% !important;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .partyfest-header-actions .btn-outline-gold,
+  .partyfest-header-actions .btn-secondary,
+  .partyfest-header-actions .btn-whatsapp {
+    display: none !important;
+  }
+
+  .partyfest-header-actions > a,
+  .partyfest-header-actions > button {
+    flex-shrink: 0;
+  }
+
+  .partyfest-header-actions .d-md-none {
+    display: flex !important;
+  }
+}
+
+@media (min-width: 992px) {
+  .partyfest-main-header {
+    flex-wrap: wrap;
+    gap: 12px !important;
+  }
+
+  .partyfest-main-header .desktop-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 20px !important;
+    min-width: 0;
+  }
+
+  .partyfest-header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
+    min-width: 0;
+    gap: 10px !important;
+  }
+}
+      `}
+      </style>
     </header>
   );
 };
