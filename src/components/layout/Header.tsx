@@ -200,21 +200,30 @@ export const Header: React.FC = () => {
 
             {/* Admin Portal Link (visible only when logged in as admin) */}
             {isAdminLoggedIn && (
-              <Link
-                to="/admin"
-                style={{
-                  color: 'rgba(255,255,255,0.85)',
-                  fontSize: '0.75rem',
-                  display: 'none',
-                  backgroundColor: 'rgba(255,255,255,0.15)',
-                  padding: '2px 8px',
-                  borderRadius: '4px',
-                  fontWeight: 600,
-                }}
-                className="d-md-inline"
-              >
-                Owner Portal
-              </Link>
+            
+            <Link
+  to="/admin"
+  title={isAdminLoggedIn ? 'Owner Portal' : 'Admin Login'}
+  aria-label={isAdminLoggedIn ? 'Owner Portal' : 'Admin Login'}
+  style={{
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '6px',
+    color: '#FFFFFF',
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    padding: '4px 8px',
+    borderRadius: '4px',
+    fontSize: '0.75rem',
+    fontWeight: 600,
+    flexShrink: 0,
+  }}
+>
+  <Shield size={15} />
+  <span>
+    {isAdminLoggedIn ? 'Owner Portal' : 'Admin Login'}
+  </span>
+</Link>
             )}
           </div>
         </div>

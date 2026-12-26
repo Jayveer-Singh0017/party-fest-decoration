@@ -30,7 +30,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatINR, createWhatsAppInquiryLink } from '../config/businessConfig';
+import { formatINR } from '../config/businessConfig';
 import { BookingStatus, Product, Category } from '../types';
 import { SEOHead } from '../components/common/SEOHead';
 import { uploadImageFile, STUDIO_GALLERY_PRESETS } from '../utils/imageStorage';
@@ -39,10 +39,34 @@ import { BrandIcon } from '../components/common/BrandLogo';
 
 type AdminTab = 'dashboard' | 'decorations' | 'add-decoration' | 'categories' | 'bookings' | 'settings';
 
+const getCustomerWhatsAppUrl = (
+  phone: string,
+  bookingId: string
+): string | undefined => {
+
+  const digits = phone.replace(/\D/g, '');
+
+  const mobile =
+    digits.length === 12 && digits.startsWith('91')
+      ? digits.slice(2)
+      : digits;
+
+  if (!/^[0-9]{10}$/.test(mobile)) {
+    return undefined;
+  }
+
+  const message =
+    `Hello! This is PartyFest Decoration regarding your booking ${bookingId}.`;
+
+  return `https://wa.me/91${mobile}?text=${encodeURIComponent(message)}`;
+};
+
 export const AdminDashboardContent: React.FC = () => {
   const {
-    isAdminLoggedIn,
-    loginAdmin,
+  isAdminLoggedIn,
+  isAuthLoading,
+  currentUser,
+  loginAdmin,
     logoutAdmin,
     inquiries,
     refreshInquiries,
@@ -120,8 +144,8 @@ export const AdminDashboardContent: React.FC = () => {
 
     try {
       const res = await loginAdmin(
-        isSupabaseConfigured && adminEmail.trim() ? adminEmail.trim() : passwordInput,
-        passwordInput
+      adminEmail.trim(),
+      passwordInput
       );
 
       if (!res.success) {
@@ -199,8 +223,28 @@ export const AdminDashboardContent: React.FC = () => {
     }
   };
 
-  // Login Screen
-  if (!isAdminLoggedIn) {
+  // Wait for authentication verification
+if (isAuthLoading) {
+  return (
+    <div style={{ padding: '80px 20px', textAlign: 'center' }}>
+      Verifying admin session...
+    </div>
+  );
+}
+
+// Deny access when authentication is unavailable
+if (!isSupabaseConfigured) {
+  return (
+    <div style={{ padding: '80px 20px', textAlign: 'center' }}>
+      <h2>Admin Portal Unavailable</h2>
+      <p>Authentication service is not configured.</p>
+      <Link to="/">Return to Homepage</Link>
+    </div>
+  );
+}
+
+// Login Screen
+if (!isAdminLoggedIn || currentUser?.role !== 'admin') {
     return (
       <div style={{ padding: '80px 20px', minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <SEOHead title="Admin Login | Partyfest Decoration" />
@@ -235,15 +279,18 @@ export const AdminDashboardContent: React.FC = () => {
             }}
           >
             <ShieldCheck size={13} />
-            <span>{isSupabaseConfigured ? 'Supabase Auth & Database Active' : 'Offline / Local Demo Mode'}</span>
+            <span>Secure Admin Login</span>
           </div>
 
           <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '6px', color: '#17243A' }}>Partyfest Admin Portal</h1>
-          <p style={{ color: '#68758A', fontSize: '0.875rem', marginBottom: '24px' }}>
-            {isSupabaseConfigured
-              ? 'Sign in with your verified Partyfest Decoration credentials to manage setups and customer bookings.'
-              : 'Enter owner passphrase (admin123) to manage decorations and inquiries in demo mode.'}
-          </p>
+          <p style={{
+  color: '#68758A',
+  fontSize: '0.875rem',
+  marginBottom: '24px'
+}}>
+  Sign in with your authorized administrator credentials
+  to manage decorations and customer bookings.
+</p>
 
           <form onSubmit={handleLogin}>
             {isSupabaseConfigured && (
@@ -260,19 +307,19 @@ export const AdminDashboardContent: React.FC = () => {
               </div>
             )}
 
-            <div className="form-group" style={{ textAlign: 'left', marginBottom: '16px' }}>
-              <label className="form-label" style={{ color: '#202B3C' }}>
-                {isSupabaseConfigured ? 'Admin Password:' : 'Passphrase:'}
-              </label>
-              <input
-                type="password"
-                placeholder={isSupabaseConfigured ? 'Enter your Supabase password' : 'Enter password (hint: admin123)'}
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                className="form-control"
-                required
-              />
-            </div>
+    <div className="form-group" style={{ textAlign: 'left', marginBottom: '16px' }}>
+  <label className="form-label" style={{ color: '#202B3C' }}>
+    Admin Password:
+  </label>
+  <input
+    type="password"
+    placeholder="Enter your admin password"
+    value={passwordInput}
+    onChange={(e) => setPasswordInput(e.target.value)}
+    className="form-control"
+    required
+  />
+</div>
 
             {loginErrorMessage && (
               <div
@@ -308,11 +355,12 @@ export const AdminDashboardContent: React.FC = () => {
               <span>{isLoggingIn ? 'Verifying Credentials...' : 'Unlock Admin Panel'}</span>
             </button>
 
-            {!isSupabaseConfigured && (
+            {/* {!isSupabaseConfigured && (
               <div style={{ marginTop: '14px', fontSize: '0.75rem', color: '#94A3B8' }}>
                 Demo passkey: <code>admin123</code>
               </div>
-            )}
+            )} */}
+
           </form>
         </div>
       </div>
@@ -1204,29 +1252,22 @@ export const AdminDashboardContent: React.FC = () => {
                           <td style={{ padding: '14px 18px', textAlign: 'right' }}>
                             <div style={{ display: 'inline-flex', gap: '8px' }}>
                               <a
-                                href={createWhatsAppInquiryLink({
-                                  inquiryId: inq.id,
-                                  customerName: inq.customerName,
-                                  productTitle: inq.productTitle,
-                                  eventDate: inq.eventDate,
-                                  timeSlot: inq.timeSlot,
-                                  pinCode: inq.pinCode,
-                                  address: inq.address,
-                                })}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="btn btn-sm btn-whatsapp"
-                                style={{ padding: '6px 10px' }}
-                                title="Chat on WhatsApp"
-                              >
-                                <MessageCircle size={14} />
-                              </a>
+  href={getCustomerWhatsAppUrl(inq.customerPhone, inq.id)}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="btn btn-sm btn-whatsapp"
+  style={{ padding: '6px 10px' }}
+  title="Chat with customer on WhatsApp"
+  aria-label="Chat with customer on WhatsApp"
+>
+  <MessageCircle size={14} />
+</a>
                               <button
                                 onClick={() => {
                                   setSelectedInquiryForEdit(inq.id);
                                   setInquiryNewStatus(inq.status);
                                   setInquiryStatusNote(inq.statusNote || '');
-                                }}
+                                  }}
                                 className="btn btn-sm btn-secondary"
                                 style={{ padding: '6px 10px' }}
                               >
@@ -1276,11 +1317,30 @@ export const AdminDashboardContent: React.FC = () => {
                   <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '20px' }}>
                     <button onClick={() => setSelectedInquiryForEdit(null)} className="btn btn-secondary">Cancel</button>
                     <button
-                      onClick={() => {
-                        updateInquiryStatus(selectedInquiryForEdit, inquiryNewStatus, inquiryStatusNote);
-                        setSelectedInquiryForEdit(null);
-                        showToast(`Inquiry ${selectedInquiryForEdit} status updated!`);
-                      }}
+                      onClick={async () => {
+  if (!selectedInquiryForEdit) return;
+
+  try {
+    await updateInquiryStatus(
+      selectedInquiryForEdit,
+      inquiryNewStatus,
+      inquiryStatusNote
+    );
+
+    showToast(
+      `Inquiry ${selectedInquiryForEdit} status updated!`,
+      'success'
+    );
+
+    setSelectedInquiryForEdit(null);
+
+  } catch (err: any) {
+    showToast(
+      err?.message || 'Failed to update booking status.',
+      'error'
+    );
+  }
+}}
                       className="btn btn-primary"
                     >
                       Save Status

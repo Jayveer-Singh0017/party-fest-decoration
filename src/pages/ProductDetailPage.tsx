@@ -34,6 +34,12 @@ const getTodayDateString = (): string => new Date().toISOString().split('T')[0];
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
+
+  return <ProductDetailContent key={slug} />;
+};
+
+const ProductDetailContent: React.FC = () => {
+  const { slug } = useParams<{ slug: string }>();
   const { products, isFavorite, toggleFavorite, submitBookingInquiry, currentUser, addToCart } = useApp();
 
   // Find target product
@@ -51,13 +57,13 @@ export const ProductDetailPage: React.FC = () => {
 
   // Today + 0 or tomorrow minimum date
   const todayStr = useMemo(() => getTodayDateString(), []);
-  const [eventDate, setEventDate] = useState(todayStr);
+  const [eventDate, setEventDate] = useState('');
   const [timeSlot, setTimeSlot] = useState(AVAILABLE_TIME_SLOTS[2].label); // default 3PM-6PM
-  const [customerName, setCustomerName] = useState(currentUser?.name || '');
-  const [customerPhone, setCustomerPhone] = useState(currentUser?.phone || '');
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const [address, setAddress] = useState('');
   const [customizationNotes, setCustomizationNotes] = useState('');
-  const [agreeTerms, setAgreeTerms] = useState(true);
+  const [agreeTerms, setAgreeTerms] = useState(false);
 
   // Submission State
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -104,7 +110,7 @@ export const ProductDetailPage: React.FC = () => {
       setFormError('Please enter your full name.');
       return;
     }
-    if (!customerPhone.trim() || customerPhone.replace(/\D/g, '').length < 10) {
+    if (!/^[0-9]{10}$/.test(customerPhone)) {
       setFormError('Please enter a valid 10-digit mobile number.');
       return;
     }
@@ -144,6 +150,15 @@ export const ProductDetailPage: React.FC = () => {
       });
 
       setCreatedInquiry(inquiry);
+      setCustomerName('');
+      setCustomerPhone('');
+      setPinCode('');
+      setPinResult(null);
+      setAddress('');
+      setCustomizationNotes('');
+      setAgreeTerms(false);
+      setEventDate('');
+      setTimeSlot(AVAILABLE_TIME_SLOTS[2].label);
     } catch (err: any) {
       setFormError(err?.message || 'Unable to submit inquiry at this moment. Please use WhatsApp direct booking.');
     } finally {
@@ -501,7 +516,7 @@ export const ProductDetailPage: React.FC = () => {
                           backgroundColor: pinResult.isServiced ? 'var(--color-success-bg)' : 'var(--color-warning-bg)',
                           color: pinResult.isServiced ? 'var(--color-success)' : 'var(--color-warning)',
                         }}
-                      >
+                      > 
                         {pinResult.deliveryNote}
                       </div>
                     )}
@@ -555,12 +570,18 @@ export const ProductDetailPage: React.FC = () => {
                     <div className="form-group">
                       <label className="form-label">WhatsApp Mobile Number:</label>
                       <input
-                        type="tel"
-                        placeholder="10-digit number"
-                        value={customerPhone}
-                        onChange={(e) => setCustomerPhone(e.target.value)}
-                        className="form-control"
-                        required
+                          type="tel"
+                          inputMode="numeric"
+                          placeholder="10-digit number"
+                          value={customerPhone}
+                          onChange={(e) =>
+                          setCustomerPhone(e.target.value.replace(/[^0-9]/g, '').slice(0, 10))
+                          }
+                          maxLength={10}
+                          pattern="[0-9]{10}"
+                          title="Please enter a valid 10-digit mobile number"
+                          className="form-control"
+                          required
                       />
                     </div>
                   </div>

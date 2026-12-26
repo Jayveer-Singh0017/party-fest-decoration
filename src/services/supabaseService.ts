@@ -403,25 +403,57 @@ export const updateInquiryStatusInDb = async (
   statusNote?: string,
   adminNotes?: string
 ): Promise<{ success: boolean; error?: string }> => {
-  if (!isSupabaseConfigured) return { success: true };
+
+  if (!isSupabaseConfigured) {
+    return {
+      success: false,
+      error: 'Database connection is not configured.'
+    };
+  }
+
   try {
     const updates: any = { status };
-    if (statusNote !== undefined) updates.status_note = statusNote;
-    if (adminNotes !== undefined) updates.admin_notes = adminNotes;
 
-    const { error } = await supabase
+    if (statusNote !== undefined) {
+      updates.status_note = statusNote;
+    }
+
+    if (adminNotes !== undefined) {
+      updates.admin_notes = adminNotes;
+    }
+
+    const { data, error } = await supabase
       .from('inquiries')
       .update(updates)
-      .eq('id', inquiryId);
+      .eq('id', inquiryId)
+      .select('id, status')
+      .maybeSingle();
 
     if (error) {
-      console.error('Error updating inquiry status in Supabase:', error);
-      return { success: false, error: error.message };
+      console.error('Error updating inquiry:', error);
+
+      return {
+        success: false,
+        error: error.message
+      };
     }
+
+    if (!data || data.status !== status) {
+      return {
+        success: false,
+        error: 'Booking status update could not be verified. Check database permissions.'
+      };
+    }
+
     return { success: true };
+
   } catch (err: any) {
-    console.error('Error in updateInquiryStatusInDb:', err);
-    return { success: false, error: err?.message || 'Failed to update booking status' };
+    console.error('Booking status update failed:', err);
+
+    return {
+      success: false,
+      error: err?.message || 'Failed to update booking status.'
+    };
   }
 };
 

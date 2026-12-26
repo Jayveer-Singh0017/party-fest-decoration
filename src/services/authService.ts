@@ -12,13 +12,13 @@ export interface AuthResponse {
  * Accounts for admin roles assigned via Supabase Dashboard (app_metadata or user_metadata)
  * as well as public.profiles table.
  */
-export const resolveUserRole = (authUser?: any, profile?: CustomerUser | null): 'admin' | 'customer' => {
-  if (profile?.role === 'admin') return 'admin';
+export const resolveUserRole = (
+  authUser?: any,
+  _profile?: CustomerUser | null
+): 'admin' | 'customer' => {
   const appRole = authUser?.app_metadata?.role;
-  if (typeof appRole === 'string' && appRole.toLowerCase() === 'admin') return 'admin';
-  const userRole = authUser?.user_metadata?.role;
-  if (typeof userRole === 'string' && userRole.toLowerCase() === 'admin') return 'admin';
-  return 'customer';
+
+  return appRole === 'admin' ? 'admin' : 'customer';
 };
 
 export const fetchUserProfile = async (userId: string): Promise<CustomerUser | null> => {
@@ -66,30 +66,40 @@ export const signInWithPassword = async (
     });
 
     if (error || !data.user) {
-      return { success: false, error: error?.message || 'Invalid email or password' };
-    }
+  console.error('Supabase Auth Error:', {
+    message: error?.message,
+    code: error?.code,
+    status: error?.status,
+  });
 
-    let profile = await fetchUserProfile(data.user.id);
+  return {
+    success: false,
+    error: error?.message || 'Invalid email or password',
+  };
+}
+    const profile = await fetchUserProfile(data.user.id);
     const role = resolveUserRole(data.user, profile);
 
     // If role is admin in Auth but not yet updated in profiles table, sync profile record
-    if (role === 'admin' && (!profile || profile.role !== 'admin')) {
-      try {
-        await supabase.from('profiles').upsert(
-          {
-            id: data.user.id,
-            email: data.user.email,
-            full_name: data.user.user_metadata?.full_name || 'Administrator',
-            role: 'admin',
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'id' }
-        );
-        profile = await fetchUserProfile(data.user.id);
-      } catch (syncErr) {
-        console.warn('Profile sync notice:', syncErr);
-      }
-    }
+    // if (role === 'admin' && (!profile || profile.role !== 'admin')) {
+    //   try {
+    //     await supabase.from('profiles').upsert(
+    //       {
+    //         id: data.user.id,
+    //         email: data.user.email,
+    //         full_name: data.user.user_metadata?.full_name || 'Administrator',
+    //         role: 'admin',
+    //         updated_at: new Date().toISOString(),
+    //       },
+    //       { onConflict: 'id' }
+    //     );
+    //     profile = await fetchUserProfile(data.user.id);
+    //   } catch (syncErr) {
+    //     console.warn('Profile sync notice:', syncErr);
+    //   }
+    // }
+
+
 
     const user: CustomerUser = {
       id: data.user.id,

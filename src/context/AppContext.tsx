@@ -220,12 +220,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return null;
   });
 
-  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => {
-    if (!isSupabaseConfigured) {
-      return localStorage.getItem('cs_admin_auth') === 'true';
-    }
-    return false;
-  });
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
 
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(isSupabaseConfigured);
   const [selectedCity, setSelectedCity] = useState<string>('Delhi NCR');
@@ -531,24 +526,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return newInquiry;
   };
 
-  const updateInquiryStatus = async (inquiryId: string, status: BookingStatus, note?: string) => {
-    setInquiries(prev =>
-      prev.map(item => {
-        if (item.id === inquiryId) {
-          return {
+  const updateInquiryStatus = async (
+  inquiryId: string,
+  status: BookingStatus,
+  note?: string
+) => {
+  if (!isAdminLoggedIn || currentUser?.role !== 'admin') {
+    throw new Error('Unauthorized operation.');
+  }
+
+  const result = await updateInquiryStatusInDb(
+    inquiryId,
+    status,
+    note
+  );
+
+  if (!result.success) {
+    throw new Error(
+      result.error || 'Failed to update booking status.'
+    );
+  }
+
+  setInquiries(prev =>
+    prev.map(item =>
+      item.id === inquiryId
+        ? {
             ...item,
             status,
-            statusNote: note !== undefined ? note : item.statusNote,
-          };
-        }
-        return item;
-      })
-    );
-
-    if (isSupabaseConfigured) {
-      await updateInquiryStatusInDb(inquiryId, status, note);
-    }
-  };
+            statusNote:
+              note !== undefined ? note : item.statusNote,
+          }
+        : item
+    )
+  );
+};
 
   const getInquiryById = (id: string) => {
     return inquiries.find(i => i.id.toUpperCase() === id.trim().toUpperCase());
@@ -618,68 +629,82 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Auth: Admin
   const loginAdmin = async (
-    passwordOrEmail: string,
-    password?: string
-  ): Promise<{ success: boolean; error?: string }> => {
-    // Supabase Authenticated Login
-    if (isSupabaseConfigured) {
-      const email = passwordOrEmail.includes('@') ? passwordOrEmail.trim() : '';
-      const pass = password || (passwordOrEmail.includes('@') ? '' : passwordOrEmail);
+  passwordOrEmail: string,
+  password?: string
+): Promise<{ success: boolean; error?: string }> => {
 
-      if (!email || !pass) {
-        return {
-          success: false,
-          error: 'Please enter your administrator email and password.',
-        };
-      }
+  if (!isSupabaseConfigured) {
+    return {
+      success: false,
+      error: 'Authentication service is unavailable.',
+    };
+  }
 
-      const res = await signInWithPassword(email, pass);
-      if (!res.success || !res.user) {
-        return { success: false, error: res.error || 'Invalid administrator credentials.' };
-      }
+  const email = passwordOrEmail.trim();
+  const pass = password || '';
 
-      if (res.user.role !== 'admin') {
-        await signOutUser();
-        return {
-          success: false,
-          error: 'Access denied: This account does not have administrator privileges.',
-        };
-      }
+  if (!email || !pass) {
+    return {
+      success: false,
+      error: 'Please enter your administrator email and password.',
+    };
+  }
 
-      setIsAdminLoggedIn(true);
-      setCurrentUser(res.user);
-      localStorage.setItem('cs_admin_auth', 'true');
-      const dbInquiries = await fetchInquiriesFromDb();
-      if (dbInquiries && dbInquiries.length > 0) {
-        setInquiries(dbInquiries);
-      }
-      return { success: true };
-    }
+  const res = await signInWithPassword(email, pass);
 
-    // Local Demo Mode only (when Supabase credentials are not configured)
-    const pass = password || passwordOrEmail;
-    if (pass === 'admin123' || pass === 'celebrate2026') {
-      setIsAdminLoggedIn(true);
-      localStorage.setItem('cs_admin_auth', 'true');
-      refreshInquiries();
-      return { success: true };
-    }
+  if (!res.success || !res.user) {
+    return {
+      success: false,
+      error: 'Invalid administrator credentials.',
+    };
+  }
+
+  if (res.user.role !== 'admin') {
+    await signOutUser();
+    setIsAdminLoggedIn(false);
+    setCurrentUser(null);
 
     return {
       success: false,
-      error: 'Incorrect demo password. (Demo: admin123)',
+      error: 'Access denied. Administrator privileges are required.',
     };
-  };
+  }
+
+  setCurrentUser(res.user);
+  setIsAdminLoggedIn(true);
+
+  localStorage.removeItem('cs_admin_auth');
+
+  await refreshInquiries();
+
+  return { success: true };
+};
 
   const logoutAdmin = async () => {
+  try {
     if (isSupabaseConfigured) {
-      await signOutUser();
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        throw error;
+      }
     }
+
     setIsAdminLoggedIn(false);
     setCurrentUser(null);
+    setInquiries([]);
+
     localStorage.removeItem('cs_admin_auth');
     localStorage.removeItem('cs_customer_user');
-  };
+
+  } catch (err) {
+    console.error('Admin logout failed:', err);
+
+    window.alert(
+      'Logout could not be confirmed. Please try again before leaving this device.'
+    );
+  }
+};
 
   // Cart calculations
   const cartItemCount = cart.reduce((total, item) => total + item.quantity, 0);
